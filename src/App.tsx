@@ -15,7 +15,9 @@ import {
   Share2,
   Upload,
   Image as ImageIcon,
-  FileText
+  FileText,
+  Scissors,
+  Loader2
 } from 'lucide-react';
 
 import LoginScene from './components/LoginScene';
@@ -103,6 +105,8 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [generatedLink, setGeneratedLink] = useState('');
+  const [shortLink, setShortLink] = useState('');
+  const [isShortening, setIsShortening] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // Form State
@@ -203,7 +207,7 @@ export default function App() {
     }));
   };
 
-  // Letter Handlers - Multi-Page Unlimited Letters
+  // Letter Handlers
   const addLetterSlot = () => {
     triggerHaptic();
     setFormData((prev) => ({
@@ -226,18 +230,40 @@ export default function App() {
     }));
   };
 
+  // Automatic Free URL Shortener Service (TinyURL API)
+  const shortenFullUrl = async (longUrl: string) => {
+    setIsShortening(true);
+    try {
+      const res = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
+      if (res.ok) {
+        const short = await res.text();
+        setShortLink(short.trim());
+      } else {
+        setShortLink(longUrl);
+      }
+    } catch (err) {
+      console.warn("Shortener fallback", err);
+      setShortLink(longUrl);
+    } finally {
+      setIsShortening(false);
+    }
+  };
+
   const handleGenerateLink = (e: React.FormEvent) => {
     e.preventDefault();
     triggerHaptic();
     const jsonStr = JSON.stringify(formData);
     const compressed = LZString.compressToEncodedURIComponent(jsonStr);
-    const link = `${window.location.origin}${window.location.pathname}#card=${compressed}`;
-    setGeneratedLink(link);
+    const fullLink = `${window.location.origin}${window.location.pathname}#card=${compressed}`;
+    setGeneratedLink(fullLink);
+    shortenFullUrl(fullLink);
   };
+
+  const activeDisplayLink = shortLink || generatedLink || window.location.href;
 
   const copyToClipboard = () => {
     triggerHaptic();
-    navigator.clipboard.writeText(generatedLink || window.location.href);
+    navigator.clipboard.writeText(activeDisplayLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -290,7 +316,7 @@ export default function App() {
       {isTemplateMode && (
         <div className="fixed top-14 left-0 right-0 z-35 flex justify-center px-4 py-1 pointer-events-none">
           <div className="px-4 py-1 rounded-full bg-[#FF2E93]/20 border border-[#FF2E93]/40 backdrop-blur-md text-[#FFEAA7] text-[11px] sm:text-xs text-center shadow-lg pointer-events-auto">
-            💡 <strong>2luv Showcase:</strong> Tap <strong>"Personalize"</strong> above to write unlimited letter pages!
+            💡 <strong>2luv Showcase:</strong> Tap <strong>"Personalize"</strong> above to generate a short, easy web link!
           </div>
         </div>
       )}
@@ -383,7 +409,7 @@ export default function App() {
         <QrModal
           senderName={cardData.senderName}
           recipientName={cardData.recipientName}
-          shareableUrl={generatedLink || window.location.href}
+          shareableUrl={activeDisplayLink}
           onClose={() => setShowQrModal(false)}
         />
       )}
@@ -491,7 +517,7 @@ export default function App() {
                       <textarea
                         rows={5}
                         required
-                        placeholder={`Write content for letter page #${idx + 1} with unlimited text length...`}
+                        placeholder={`Write content for letter page #${idx + 1}...`}
                         value={letItem.content}
                         onChange={(e) => updateLetter(idx, 'content', e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white leading-relaxed resize-y min-h-[120px]"
@@ -576,30 +602,48 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-2xl pink-purple-gradient text-white text-xs font-bold shadow-lg flex items-center justify-center gap-1"
+                  disabled={isShortening}
+                  className="w-full py-3.5 rounded-2xl pink-purple-gradient text-white text-xs font-bold shadow-lg flex items-center justify-center gap-1.5 hover:scale-[1.02] transition-transform"
                 >
-                  Generate 2luv 3D Link 🚀
+                  {isShortening ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Shortening Web Address...
+                    </>
+                  ) : (
+                    <>
+                      <Scissors className="w-4 h-4" /> Generate Short 2luv Web Link 🚀
+                    </>
+                  )}
                 </button>
               </form>
 
-              {/* Output */}
+              {/* Shortened URL Output */}
               {generatedLink && (
                 <div className="p-3 rounded-2xl bg-black/50 border border-emerald-400/40 space-y-2 text-left">
-                  <p className="text-xs font-bold text-emerald-400">✓ Compressed 2luv Link Generated!</p>
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                      <Scissors className="w-3.5 h-3.5 text-emerald-400" /> Short Web Address Ready!
+                    </p>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {activeDisplayLink.length} chars
+                    </span>
+                  </div>
+
                   <div className="flex gap-2">
                     <input
                       type="text"
                       readOnly
-                      value={generatedLink}
-                      className="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-[11px] text-white"
+                      value={activeDisplayLink}
+                      className="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-emerald-300 font-mono font-bold"
                     />
-                    <button onClick={copyToClipboard} className="px-3 rounded-xl bg-[#6c5ce7] text-white text-xs font-bold">
+                    <button onClick={copyToClipboard} className="px-3 rounded-xl bg-[#6c5ce7] text-white text-xs font-bold flex items-center gap-1 hover:bg-[#5b4bc4]">
                       {copied ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
+
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <a
-                      href={`https://wa.me/?text=${encodeURIComponent(`Check out this 2luv Birthday Portal for ${formData.recipientName}! ✨ ${generatedLink}`)}`}
+                      href={`https://wa.me/?text=${encodeURIComponent(`Check out your 2luv Birthday Surprise for ${formData.recipientName}! ✨ ${activeDisplayLink}`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"
