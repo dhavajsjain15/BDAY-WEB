@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LZString from 'lz-string';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   Sparkles as SparkleIcon,
   Volume2,
@@ -10,14 +11,15 @@ import {
   Copy,
   Check,
   X,
-  QrCode,
   RotateCcw,
   Share2,
   Upload,
   Image as ImageIcon,
   FileText,
   Scissors,
-  Loader2
+  Loader2,
+  Heart,
+  Printer
 } from 'lucide-react';
 
 import LoginScene from './components/LoginScene';
@@ -316,7 +318,7 @@ export default function App() {
       {isTemplateMode && (
         <div className="fixed top-14 left-0 right-0 z-35 flex justify-center px-4 py-1 pointer-events-none">
           <div className="px-4 py-1 rounded-full bg-[#FF2E93]/20 border border-[#FF2E93]/40 backdrop-blur-md text-[#FFEAA7] text-[11px] sm:text-xs text-center shadow-lg pointer-events-auto">
-            💡 <strong>2luv Showcase:</strong> Tap <strong>"Personalize"</strong> above to generate a short, easy web link!
+            💡 <strong>2luv Showcase:</strong> Tap <strong>"Personalize"</strong> above to generate your custom link & QR code!
           </div>
         </div>
       )}
@@ -611,34 +613,49 @@ export default function App() {
                     </>
                   ) : (
                     <>
-                      <Scissors className="w-4 h-4" /> Generate Short 2luv Web Link 🚀
+                      <Scissors className="w-4 h-4" /> Generate Link & QR Code 🚀
                     </>
                   )}
                 </button>
               </form>
 
-              {/* Shortened URL Output */}
+              {/* AUTOMATICALLY GENERATED LINK & INLINE QR CODE OUTPUT */}
               {generatedLink && (
-                <div className="p-3 rounded-2xl bg-black/50 border border-emerald-400/40 space-y-2 text-left">
+                <div className="p-4 rounded-2xl bg-black/60 border border-emerald-400/50 space-y-3 text-left">
                   <div className="flex justify-between items-center">
                     <p className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-                      <Scissors className="w-3.5 h-3.5 text-emerald-400" /> Short Web Address Ready!
+                      <Scissors className="w-3.5 h-3.5 text-emerald-400" /> Short Web Address & QR Code Ready!
                     </p>
                     <span className="text-[10px] text-slate-400 font-mono">
                       {activeDisplayLink.length} chars
                     </span>
                   </div>
 
+                  {/* Web Address Input & Copy Button */}
                   <div className="flex gap-2">
                     <input
                       type="text"
                       readOnly
                       value={activeDisplayLink}
-                      className="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-emerald-300 font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-black/80 border border-white/15 text-xs text-emerald-300 font-mono font-bold"
                     />
                     <button onClick={copyToClipboard} className="px-3 rounded-xl bg-[#6c5ce7] text-white text-xs font-bold flex items-center gap-1 hover:bg-[#5b4bc4]">
                       {copied ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
                     </button>
+                  </div>
+
+                  {/* AUTOMATICALLY GENERATED QR CODE DISPLAY CARD */}
+                  <div className="flex flex-col items-center justify-center bg-[#FAF0E6] p-4 rounded-2xl border-2 border-dashed border-amber-400 shadow-xl space-y-2 text-center my-2">
+                    <QRCodeSVG
+                      value={activeDisplayLink}
+                      size={150}
+                      level="H"
+                      includeMargin={true}
+                      fgColor="#2d3436"
+                    />
+                    <p className="text-[11px] font-extrabold text-stone-700 flex items-center justify-center gap-1">
+                      <Heart className="w-3.5 h-3.5 text-[#FF2E93] fill-[#FF2E93]" /> Scan with phone camera to open 3D portal
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-1">
@@ -646,16 +663,16 @@ export default function App() {
                       href={`https://wa.me/?text=${encodeURIComponent(`Check out your 2luv Birthday Surprise for ${formData.recipientName}! ✨ ${activeDisplayLink}`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"
+                      className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1"
                     >
                       <Share2 className="w-3.5 h-3.5" /> WhatsApp
                     </a>
                     <button
                       type="button"
                       onClick={() => setShowQrModal(true)}
-                      className="py-2.5 rounded-xl bg-[#7B2CBF] text-white text-xs font-bold flex items-center justify-center gap-1"
+                      className="py-2.5 rounded-xl bg-[#7B2CBF] hover:bg-[#6a25a5] text-white text-xs font-bold flex items-center justify-center gap-1"
                     >
-                      <QrCode className="w-3.5 h-3.5" /> Printable QR Card
+                      <Printer className="w-3.5 h-3.5" /> Print PDF Card
                     </button>
                   </div>
                 </div>
